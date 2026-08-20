@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام التنبؤ الطبي الذكي 🧠</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+    <h2>نظام التنبؤ الطبي الذكي 🧠</h2>
+    <form id="predictionForm">
+        <div class="input-group">
+            <label>العمر (Age):</label>
+            <input type="number" id="age" min="1" max="120" required>
+        </div>
+        <div class="input-group">
+            <label>مستوى الجلوكوز (Glucose):</label>
+            <input type="number" id="glucose" min="20" max="400" required>
+        </div>
+        <div class="input-group">
+            <label>ضغط الدم (Blood Pressure):</label>
+            <input type="number" id="bp" min="40" max="250"  required>
+        </div>
+        <div class="input-group">
+            <label>مؤشر كتلة الجسم (BMI):</label>
+            <input type="number" step="0.1" id="bmi" min="5" max="70" required>
+        </div>
+        <div class="input-group">
+            <label>نسبة الأكسجين % (Oxygen Saturation):</label>
+            <input type="number" id="oxygen" min="50" max="100" required>
+        </div>
+        <button type="submit" id="submitBtn">تحليل القراءات والتنبؤ بالحالة</button>
+    </form>
+    
+    <!-- حاوية النتيجة والنصيحة المتغيرة حركياً -->
+    <div id="result-container">
+        <div id="result-title"></div>
+        <div id="result-advice"></div>
+    </div>
+</div>
+
+<script>
+document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const submitBtn = document.getElementById('submitBtn');
+    const resultContainer = document.getElementById('result-container');
+    const resultTitle = document.getElementById('result-title');
+    const resultAdvice = document.getElementById('result-advice');
+    
+    // حالة التحميل أثناء استدعاء الموديل
+    resultContainer.style.display = 'block';
+    resultContainer.className = 'loading';
+    resultTitle.innerText = 'جاري المعالجة الحركية...';
+    resultAdvice.innerText = '';
+    submitBtn.innerText = 'جاري استدعاء نموذج الذكاء الاصطناعي...';
+
+    const data = {
+        age: document.getElementById('age').value,
+        glucose: document.getElementById('glucose').value,
+        bp: document.getElementById('bp').value,
+        bmi: document.getElementById('bmi').value,
+        oxygen: document.getElementById('oxygen').value
+    };
+
+    // قاموس النصائح الطبية بناءً على تشخيص الموديل الخاص بك
+    const healthAdvices = {
+        "Healthy": "تهانينا! المؤشرات الحيوية تدل على حالة صحية ممتازة. استمر في اتباع نظامك الغذائي المتوازن وممارسة الرياضة للحفاظ على هذا النشاط.",
+        "Diabetes": "تنبيه: المؤشرات ترجح احتمالية وجود نمط سكري. يُنصح بتقليل السكريات والكربوهيدرات، ومراقبة السكر صائماً، واستشارة طبيب غدد صماء فوراً.",
+        "Asthma": "تنبيه: قراءات الجهاز التنفسي والبيانات تشير للربو. يرجى تجنب العوامل المثيرة للحساسية مثل الغبار والتدخين، والاحتفاظ بموسع الشعب الهوائية دائماً عند اللزوم.",
+        "Obesity": "تنبيه: مؤشر كتلة الجسم مرتفع بشكل ملحوظ. يُنصح باتباع حمية غذائية منخفضة السعرات الحرارية وزيادة النشاط البدني تدريجياً لتجنب إجهاد المفاصل والقلب.",
+        "Hypertension": "تنبيه: المؤشرات الحيوية تميل لارتفاع ضغط الدم. يرجى تقليل تناول الأملاح في الوجبات، وتجنب التوتر والمنبهات، والحرص على قياس الضغط بانتظام.",
+        "Cancer": "ملاحظة: البيانات المسجلة تقع ضمن النطاقات التحذيرية الخاصة بالأورام. لا داعي للقلق ولكن من الضروري مراجعة الطبيب لإجراء الفحوصات الطبية الدورية الشاملة للاطمئنان.",
+        "Arthritis": "تنبيه: النمط يشير إلى التهاب المفاصل. يُنصح بممارسة تمارين التمدد الخفيفة، وتناول الأطعمة المضادة للالتهابات الغنية بأوميغا-3، وتجنب حمل الأوزان الثقيلة."
+    };
+
+    try {
+        const response = await fetch('predict.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        const resData = await response.json();
+        const prediction = resData.prediction;
+        // فحص النتيجة وتحديث هوية الصفحة والزر بصرياً
+        if (prediction === "Healthy") {
+            resultContainer.className = 'healthy-theme';
+            submitBtn.style.background = '#22c55e';
+            submitBtn.style.boxShadow = '0 4px 12px rgba(34, 197, 94, 0.4)';
+        } else {
+            resultContainer.className = 'disease-theme';
+            submitBtn.style.background = '#ef4444';
+            submitBtn.style.boxShadow = '0 4px 12px rgba(239, 68, 68, 0.4)';
+        }
+
+        // طباعة النتيجة والنصيحة الطبية الخاصة بها في الواجهة
+        resultTitle.innerText =` التشخيص المتوقع: ${prediction}`;
+        resultAdvice.innerText = healthAdvices[prediction] || "يرجى مراجعة الطبيب المختص لعمل الفحوصات الحيوية الشاملة.";
+        submitBtn.innerText = 'تحليل القراءات والتنبؤ بالحالة';
+
+    } catch (error) {
+        resultContainer.className = 'loading';
+        resultTitle.innerText = 'خطأ بالاتصال!';
+        resultAdvice.innerText = 'تأكد من تشغيل سيرفر الـ Apache في XAMPP بنجاح وبأن ملف predict.py مستقر.';
+        submitBtn.innerText = 'إعادة المحاولة';
+        submitBtn.style.background = '#0284c7';
+    }
+});
+</script>
+</body>
+</html>
